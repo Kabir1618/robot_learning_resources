@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Learning Maths</title>
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1d1f; --muted:#5d6166; --line:#d9d6cd; --grid:#ecebe5;
+  --accent:#2f6fde; --accent-soft:#e3ecfc; --plot2:#d9480f; --good:#1f8a4c; --good-soft:#e1f3e8;
+  --bad:#c0392b; --bad-soft:#fbe4e0; --code:#f0eee8; --shadow:0 1px 3px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131416; --panel:#1c1d20; --ink:#ececec; --muted:#a2a6ad; --line:#3a3c41; --grid:#26282c;
+    --accent:#6ea0ff; --accent-soft:#1f2a40; --plot2:#ff8a50; --good:#4cc782; --good-soft:#16301f;
+    --bad:#ff6b5b; --bad-soft:#3a1d1a; --code:#25272b; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131416; --panel:#1c1d20; --ink:#ececec; --muted:#a2a6ad; --line:#3a3c41; --grid:#26282c;
+  --accent:#6ea0ff; --accent-soft:#1f2a40; --plot2:#ff8a50; --good:#4cc782; --good-soft:#16301f;
+  --bad:#ff6b5b; --bad-soft:#3a1d1a; --code:#25272b; --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650}
+.progress{flex:1;min-width:140px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.bar{flex:1;height:8px;background:var(--grid);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--good);transition:width .3s}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+nav ol{list-style:none;margin:0;padding:0;position:sticky;top:70px}
+nav li button{width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:7px 10px;border-radius:8px;cursor:pointer;display:flex;gap:8px;align-items:flex-start}
+nav li button:hover{background:var(--grid)}
+nav li button.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav .tick{width:18px;flex:none;color:var(--good);font-weight:700}
+nav .num{color:var(--muted);width:20px;flex:none}
+@media (max-width:820px){
+  .layout{grid-template-columns:1fr}
+  nav ol{position:static;display:flex;flex-wrap:wrap;gap:4px}
+  nav li button{width:auto;padding:5px 9px;font-size:13px}
+  nav li button .lbl{display:none}
+}
+.mhead h2{margin:0 0 4px;font-size:26px;line-height:1.25}
+.mnum{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ref{margin:0 0 14px;color:var(--muted);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0;box-shadow:var(--shadow)}
+.card h3{margin:0 0 8px;font-size:18px}
+.card h4{margin:14px 0 6px;font-size:15px}
+.card p{margin:6px 0}
+.card ul,.card ol{margin:6px 0;padding-left:22px}
+.formula{font-family:"SF Mono",Menlo,Consolas,monospace;background:var(--code);border-radius:8px;padding:10px 12px;margin:10px 0;overflow-x:auto;font-size:15px;white-space:pre-wrap}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:5px;font-size:.92em}
+.worked{border-left:3px solid var(--accent);padding:4px 0 4px 12px;margin:10px 0}
+.muted{color:var(--muted);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tablewrap{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;touch-action:none}
+.controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 16px;margin:12px 0}
+.slider{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+.slider input{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.sval{font-family:"SF Mono",Menlo,Consolas,monospace;color:var(--accent)}
+.readout{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.readout span{background:var(--code);border-radius:8px;padding:4px 10px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:14px}
+.btn{font:inherit;font-size:14px;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn:hover{filter:brightness(1.08)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+input[type=number],input[type=text]{font:inherit;font-size:15px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;width:110px}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q:first-child{border-top:0}
+.qprompt{margin-bottom:8px}
+.qnum{color:var(--muted);font-size:13px;margin-right:6px}
+.opts{display:grid;gap:6px}
+.opt{font:inherit;font-size:15px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.opt:hover{border-color:var(--accent)}
+.opt.right{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.ansrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.feedback{margin-top:8px;font-size:15px;border-radius:8px;padding:0}
+.feedback.good{background:var(--good-soft);padding:8px 12px}
+.feedback.bad{background:var(--bad-soft);padding:8px 12px}
+.feedback.info{background:var(--code);padding:8px 12px}
+.qdone .qnum::after{content:" ✓";color:var(--good);font-weight:700}
+.genwrap{margin-top:14px;padding-top:12px;border-top:2px dashed var(--line)}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.bars .b{display:grid;grid-template-columns:90px 1fr 60px;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.bars .track{height:14px;background:var(--grid);border-radius:99px;overflow:hidden}
+.bars .fill{height:100%;background:var(--accent);border-radius:99px;transition:width .15s}
+.row3{display:grid;grid-template-columns:90px 1fr 110px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.complete-banner{display:none;background:var(--good-soft);border:1px solid var(--good);border-radius:10px;padding:8px 12px;margin:10px 0;font-size:15px}
+.module.is-complete .complete-banner{display:block}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Robot Learning Maths</h1>
+  <div class="progress"><div class="bar"><i id="pbar"></i></div><span id="ptext">0 / 0 modules</span></div>
+  <button class="btn ghost" id="themeBtn" type="button">Theme: auto</button>
+  <button class="btn ghost" id="resetBtn" type="button">Reset progress</button>
+</header>
+<div class="layout">
+  <nav><ol id="nav"></ol></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+function fmt(x, d = 2) {
+  if (!isFinite(x)) return "∞";
+  const v = Number(x.toFixed(d));
+  return (Object.is(v, -0) ? 0 : v).toString();
+}
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const DEG = Math.PI / 180;
+function col(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function palette() {
+  return { ink: col("--ink"), muted: col("--muted"), line: col("--line"), grid: col("--grid"), accent: col("--accent"),
+    soft: col("--accent-soft"), p2: col("--plot2"), good: col("--good"), bad: col("--bad"), panel: col("--panel") };
+}
+function canvasCtx(cv) {
+  const r = cv.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, r.width), h = Math.max(1, r.height);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { c, w, h };
+}
+function makePlane(cv, range) {
+  const { c, w, h } = canvasCtx(cv);
+  const s = Math.min(w, h) / (2 * range);
+  const ox = w / 2, oy = h / 2;
+  return { c, w, h, s, toS: (x, y) => [ox + x * s, oy - y * s], toW: (px, py) => [(px - ox) / s, (oy - py) / s] };
+}
+function drawGrid(P, K) {
+  const { c, w, h, s, toS } = P;
+  c.clearRect(0, 0, w, h);
+  const nx = Math.ceil(w / s / 2), ny = Math.ceil(h / s / 2);
+  c.lineWidth = 1; c.strokeStyle = K.grid;
+  for (let i = -nx; i <= nx; i++) { const [x] = toS(i, 0); c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+  for (let j = -ny; j <= ny; j++) { const [, y] = toS(0, j); c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+  c.strokeStyle = K.line; c.lineWidth = 1.5;
+  const [ax, ay] = toS(0, 0);
+  c.beginPath(); c.moveTo(0, ay); c.lineTo(w, ay); c.moveTo(ax, 0); c.lineTo(ax, h); c.stroke();
+  c.fillStyle = K.muted; c.font = "11px sans-serif";
+  for (let i = -nx; i <= nx; i++) { if (i === 0) continue; const [x] = toS(i, 0); c.fillText(String(i), x + 2, ay + 12); }
+  for (let j = -ny; j <= ny; j++) { if (j === 0) continue; const [, y] = toS(0, j); c.fillText(String(j), ax + 4, y - 2); }
+}
+function arrow(c, x1, y1, x2, y2, color, width = 2.5) {
+  c.strokeStyle = color; c.fillStyle = color; c.lineWidth = width;
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  const a = Math.atan2(y2 - y1, x2 - x1), L = 10;
+  if (Math.hypot(x2 - x1, y2 - y1) < 4) return;
+  c.beginPath(); c.moveTo(x2, y2);
+  c.lineTo(x2 - L * Math.cos(a - 0.4), y2 - L * Math.sin(a - 0.4));
+  c.lineTo(x2 - L * Math.cos(a + 0.4), y2 - L * Math.sin(a + 0.4));
+  c.closePath(); c.fill();
+}
+function dot(c, x, y, r, color) { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); }
+function addSlider(parent, o) {
+  const wrap = document.createElement("label"); wrap.className = "slider";
+  const lab = document.createElement("span"); lab.textContent = o.label;
+  const val = document.createElement("span"); val.className = "sval";
+  const inp = document.createElement("input"); inp.type = "range";
+  inp.min = o.min; inp.max = o.max; inp.step = o.step; inp.value = o.value;
+  const upd = () => { val.textContent = o.fmt ? o.fmt(+inp.value) : inp.value; };
+  inp.addEventListener("input", () => { upd(); o.oninput(+inp.value); });
+  wrap.append(lab, val, inp); parent.appendChild(wrap); upd();
+  inp.refresh = upd;
+  return inp;
+}
+function pointerWorld(cv, e, P) { const r = cv.getBoundingClientRect(); return P.toW(e.clientX - r.left, e.clientY - r.top); }
+function gaussPdf(x, m, s) { return Math.exp(-((x - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI)); }
+function klGauss(m1, s1, m2, s2) { return Math.log(s2 / s1) + (s1 * s1 + (m1 - m2) ** 2) / (2 * s2 * s2) - 0.5; }
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function seededNormal(rng) { const u = 1 - rng(), v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+/* ---------- storage ---------- */
+const KEY = "rlmath-progress-v1";
+let state = { done: {}, last: 0 };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === "object" && s.done) state = Object.assign({ last: 0 }, s); } catch (e) { /* storage unavailable */ }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } }
+
+/* ---------- modules ---------- */
+const MODULES = [];
+
+/* M0 Notation */
+const SYMBOLS = [
+  ["θ (theta), φ (phi)", "The model's adjustable numbers (weights). In Section 2, θ₁ and θ₂ are joint angles instead"],
+  ["x ∈ ℝ²", "x is a pair of ordinary (real) numbers"],
+  ["‖a − b‖²", "The squared distance between a and b"],
+  ["argmin over x of f(x)", "The x that makes f(x) as small as possible"],
+  ["P(a | s)", "The probability of a, given that we are in s"],
+  ["a ∼ π(· | s)", "a is drawn at random from the policy's probabilities for state s"],
+  ["E[X]", "The expected value: the average of X over many tries"],
+  ["Σ", "Add up all the terms"],
+  ["∇L", "The gradient: the slope of L for each weight, pointing uphill"],
+  ["q̇ (a dot on top)", "How fast q is changing (its rate of change)"],
+  ["γ (gamma)", "The discount factor: how much future rewards count"],
+  ["𝒩(μ, σ²)", "A Gaussian (bell curve) with centre μ and width σ"],
+  ["D_KL(p ‖ q)", "KL divergence: how different distribution p is from q"],
+  ["x_t", "The value of x at time step t"],
+];
+MODULES.push({
+  id: "notation", title: "How to read the maths", ref: "every section",
+  body: `
+  <div class="card"><h3>How to use this page</h3>
+    <ol><li>Read the idea in plain words.</li><li>Play with the interactive widget until the numbers make sense.</li>
+    <li>Answer the practice questions. A module is complete when every practice question is answered correctly.</li>
+    <li>Use “New question” for unlimited extra practice.</li></ol>
+    <p class="muted">Progress is saved in this browser only.</p></div>
+  <div class="card"><h3>The symbol decoder</h3>
+    <p>Most of the fear in a maths-heavy paper comes from symbols. Each one is shorthand for a short sentence.</p>
+    <div class="tablewrap"><table><thead><tr><th>Symbol</th><th>Read it as</th></tr></thead><tbody id="symtable"></tbody></table></div>
+    <p class="muted">Greek letters are just names. γ, θ and μ carry no meaning by themselves; the paper defines each one when it first appears.</p></div>`,
+  init(root) {
+    $("#symtable", root).innerHTML = SYMBOLS.map(([s, m]) => `<tr><td><code>${s}</code></td><td>${m}</td></tr>`).join("");
+  },
+  quiz: [
+    { type: "mc", q: "In <code>π<sub>θ</sub>(a | s)</code>, what is θ?", options: ["The current state", "The model's adjustable numbers (weights)", "The reward", "The time step"], answer: 1, why: "θ is the set of weights. Training changes θ to make the policy better." },
+    { type: "mc", q: "What does <code>a ∼ π(· | s)</code> mean?", options: ["a equals π", "a is drawn at random from the policy's probabilities for state s", "a is roughly equal to π", "a is subtracted from π"], answer: 1, why: "The ∼ sign means “sampled from”. The policy gives a probability for each action, and one is picked at random." },
+    { type: "mc", q: "<code>argmin<sub>x</sub> f(x)</code> gives you…", options: ["The smallest value of f", "The x where f is smallest", "The slope of f", "The average of f"], answer: 1, why: "min gives the lowest value. argmin gives the place (the x) where that lowest value happens." },
+    { type: "num", q: "With rewards r₀ = 1, r₁ = 0, r₂ = 3, what is <code>Σ<sub>t=0..2</sub> r<sub>t</sub></code>?", answer: 4, tol: 0, why: "Σ means add them up: 1 + 0 + 3 = 4." },
+  ],
+  gen() {
+    const [sym, mean] = pick(SYMBOLS);
+    const others = shuffle(SYMBOLS.filter(s => s[1] !== mean)).slice(0, 3).map(s => s[1]);
+    const opts = shuffle([mean, ...others]);
+    return { type: "mc", q: `What does <code>${sym}</code> mean?`, options: opts, answer: opts.indexOf(mean), why: `<code>${sym}</code>: ${mean}.` };
+  },
+});
+
+/* M1 Vectors */
+MODULES.push({
+  id: "vectors", title: "Vectors and distance", ref: "Section 2.3 writes positions as p ∈ ℝ² and measures error as ‖p(q) − p*‖²",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <p>A <b>vector</b> is a list of numbers. A position on a table is a vector of two numbers: <code>(x, y)</code>.</p>
+    <ul><li><b>Adding</b> vectors: add each part separately. <code>(1, 2) + (3, −1) = (4, 1)</code>.</li>
+    <li><b>Length</b> of a vector (Pythagoras): <code>‖(x, y)‖ = √(x² + y²)</code>.</li>
+    <li><b>Distance</b> between two points = length of their difference: <code>‖a − b‖</code>.</li>
+    <li><b>Squared distance</b> <code>‖a − b‖²</code> skips the square root. It is never negative and grows the further apart the points are, so papers use it as an error score.</li></ul>
+    <div class="worked"><b>Worked example.</b> a = (3, 4). Length = √(3² + 4²) = √(9 + 16) = √25 = 5.</div></div>
+  <div class="card"><h3>Try it</h3>
+    <p class="muted">Drag (or tap) to move the blue point A. The orange point B is a fixed target.</p>
+    <canvas class="cv" style="height:340px"></canvas>
+    <div class="readout"></div></div>`,
+  init(root, onShow) {
+    const cv = $(".cv", root), out = $(".readout", root);
+    let A = [3, 4]; const B = [-2, 1]; const R = 6;
+    let P;
+    function draw() {
+      const K = palette(); P = makePlane(cv, R); drawGrid(P, K);
+      const [ox, oy] = P.toS(0, 0), [ax, ay] = P.toS(...A), [bx, by] = P.toS(...B);
+      arrow(P.c, ox, oy, ax, ay, K.accent, 3);
+      P.c.setLineDash([6, 5]); P.c.strokeStyle = K.p2; P.c.lineWidth = 2;
+      P.c.beginPath(); P.c.moveTo(ax, ay); P.c.lineTo(bx, by); P.c.stroke(); P.c.setLineDash([]);
+      dot(P.c, ax, ay, 7, K.accent); dot(P.c, bx, by, 7, K.p2);
+      P.c.fillStyle = K.ink; P.c.font = "bold 13px sans-serif";
+      P.c.fillText("A", ax + 9, ay - 9); P.c.fillText("B", bx + 9, by - 9);
+      const dx = A[0] - B[0], dy = A[1] - B[1];
+      out.innerHTML = `<span>A = (${fmt(A[0])}, ${fmt(A[1])})</span><span>‖A‖ = √(${fmt(A[0] ** 2)} + ${fmt(A[1] ** 2)}) = ${fmt(Math.hypot(...A))}</span>
+        <span>A − B = (${fmt(dx)}, ${fmt(dy)})</span><span>‖A − B‖² = ${fmt(dx * dx + dy * dy)}</span>`;
+    }
+    function move(e) {
+      if (!P) return;
+      const [x, y] = pointerWorld(cv, e, P);
+      A = [Math.max(-R, Math.min(R, Math.round(x * 2) / 2)), Math.max(-R, Math.min(R, Math.round(y * 2) / 2))];
+      draw();
+    }
+    let dragging = false;
+    cv.addEventListener("pointerdown", e => { dragging = true; cv.setPointerCapture(e.pointerId); move(e); });
+    cv.addEventListener("pointermove", e => { if (dragging) move(e); });
+    cv.addEventListener("pointerup", () => { dragging = false; });
+    cv.addEventListener("pointercancel", () => { dragging = false; });
+    onShow(draw);
+  },
+  quiz: [
+    { type: "num", q: "What is the length of the vector (6, 8)?", answer: 10, tol: 0.01, why: "√(6² + 8²) = √(36 + 64) = √100 = 10." },
+    { type: "mc", q: "What is (1, 2) + (3, −1)?", options: ["(4, 1)", "(3, −2)", "(4, 3)", "(−2, 3)"], answer: 0, why: "Add each part: 1 + 3 = 4, and 2 + (−1) = 1." },
+    { type: "num", q: "What is the squared distance ‖(5, 1) − (2, 5)‖²?", answer: 25, tol: 0.01, why: "Difference = (3, −4). Squared length = 3² + (−4)² = 9 + 16 = 25." },
+    { type: "mc", q: "Why do robotics papers like squared distance as an error score?", options: ["It is never negative and grows as the points get further apart", "It makes numbers negative", "It is always exactly 1", "It removes the units"], answer: 0, why: "A good error score is 0 when you hit the target and larger the more you miss. Squared distance does exactly that." },
+  ],
+  gen() {
+    const a = [ri(-5, 5), ri(-5, 5)], b = [ri(-5, 5), ri(-5, 5)];
+    const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+    return { type: "num", q: `What is ‖(${a[0]}, ${a[1]}) − (${b[0]}, ${b[1]})‖²?`, answer: d, tol: 0.01,
+      why: `Difference = (${a[0] - b[0]}, ${a[1] - b[1]}). Squared length = ${(a[0] - b[0]) ** 2} + ${(a[1] - b[1]) ** 2} = ${d}.` };
+  },
+});
+
+/* M2 Angles */
+MODULES.push({
+  id: "trig", title: "Angles, sin and cos", ref: "Section 2.3's forward kinematics is built from cos θ and sin θ",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <p>An angle θ is measured from the positive x-axis, turning anticlockwise. A point at distance r and angle θ sits at:</p>
+    <div class="formula">x = r · cos θ        y = r · sin θ</div>
+    <p>So <b>cos θ</b> says how much of the length points along x, and <b>sin θ</b> how much points along y.</p>
+    <div class="tablewrap"><table><thead><tr><th>θ</th><th>cos θ</th><th>sin θ</th><th>Direction</th></tr></thead><tbody>
+      <tr><td>0°</td><td>1</td><td>0</td><td>right</td></tr><tr><td>90°</td><td>0</td><td>1</td><td>up</td></tr>
+      <tr><td>180°</td><td>−1</td><td>0</td><td>left</td></tr><tr><td>270°</td><td>0</td><td>−1</td><td>down</td></tr></tbody></table></div>
+    <h4>Radians</h4>
+    <p>Papers measure angles in <b>radians</b> instead of degrees. A half turn, 180°, is π radians (π ≈ 3.14). So 90° = π/2 ≈ 1.57, and 1 radian ≈ 57°.</p>
+    <div class="worked"><b>Worked example.</b> r = 2, θ = 90°: x = 2 · cos 90° = 2 · 0 = 0, y = 2 · sin 90° = 2 · 1 = 2. The point is (0, 2).</div></div>
+  <div class="card"><h3>Try it</h3>
+    <div class="controls"></div>
+    <canvas class="cv" style="height:340px"></canvas>
+    <div class="readout"></div></div>`,
+  init(root, onShow) {
+    const cv = $(".cv", root), out = $(".readout", root), ctr = $(".controls", root);
+    let th = 40, r = 2;
+    addSlider(ctr, { label: "Angle θ", min: 0, max: 360, step: 1, value: th, fmt: v => v + "°", oninput: v => { th = v; draw(); } });
+    addSlider(ctr, { label: "Distance r", min: 0.5, max: 2.5, step: 0.1, value: r, fmt: v => fmt(v, 1), oninput: v => { r = v; draw(); } });
+    function draw() {
+      const K = palette(), P = makePlane(cv, 3); drawGrid(P, K);
+      const c = P.c, [ox, oy] = P.toS(0, 0);
+      c.strokeStyle = K.line; c.lineWidth = 1.5; c.beginPath(); c.arc(ox, oy, r * P.s, 0, 2 * Math.PI); c.stroke();
+      const x = r * Math.cos(th * DEG), y = r * Math.sin(th * DEG), [px, py] = P.toS(x, y);
+      c.setLineDash([5, 4]); c.lineWidth = 2;
+      c.strokeStyle = K.p2; c.beginPath(); c.moveTo(px, py); c.lineTo(px, oy); c.stroke();
+      c.strokeStyle = K.good; c.beginPath(); c.moveTo(px, py); c.lineTo(ox, py); c.stroke(); c.setLineDash([]);
+      arrow(c, ox, oy, px, py, K.accent, 3);
+      c.strokeStyle = K.muted; c.lineWidth = 1.5; c.beginPath(); c.arc(ox, oy, 24, 0, -th * DEG, true); c.stroke();
+      dot(c, px, py, 6, K.accent);
+      c.fillStyle = K.p2; c.font = "12px sans-serif"; c.fillText("x = r·cos θ", (ox + px) / 2 - 30, oy + (py < oy ? 16 : -8));
+      out.innerHTML = `<span>θ = ${th}° = ${fmt(th * DEG, 3)} rad</span><span>cos θ = ${fmt(Math.cos(th * DEG), 3)}</span><span>sin θ = ${fmt(Math.sin(th * DEG), 3)}</span>
+        <span style="color:var(--plot2)">x = ${fmt(r, 1)} × ${fmt(Math.cos(th * DEG), 3)} = ${fmt(x, 3)}</span><span style="color:var(--good)">y = ${fmt(r, 1)} × ${fmt(Math.sin(th * DEG), 3)} = ${fmt(y, 3)}</span>`;
+    }
+    onShow(draw);
+  },
+  quiz: [
+    { type: "num", q: "What is cos 90°?", answer: 0, tol: 0.01, why: "At 90° the arrow points straight up, so none of it points along x: cos 90° = 0." },
+    { type: "num", q: "A point is at r = 3, θ = 180°. What is its x-coordinate?", answer: -3, tol: 0.01, why: "x = 3 · cos 180° = 3 · (−1) = −3. It points left." },
+    { type: "mc", q: "What is 90° in radians?", options: ["π/2 ≈ 1.57", "π ≈ 3.14", "2π ≈ 6.28", "90"], answer: 0, why: "180° = π, so 90° is half of that: π/2 ≈ 1.57." },
+    { type: "num", q: "A point is at r = 2, θ = 90°. What is its y-coordinate?", answer: 2, tol: 0.01, why: "y = 2 · sin 90° = 2 · 1 = 2." },
+  ],
+  gen() {
+    const th = pick([0, 90, 180, 270]), r = ri(1, 5), axis = pick(["x", "y"]);
+    const v = axis === "x" ? Math.round(r * Math.cos(th * DEG)) : Math.round(r * Math.sin(th * DEG));
+    const f = axis === "x" ? "cos" : "sin";
+    return { type: "num", q: `A point is at r = ${r}, θ = ${th}°. What is its ${axis}-coordinate?`, answer: v, tol: 0.01,
+      why: `${axis} = ${r} · ${f} ${th}° = ${r} · ${Math.round(f === "cos" ? Math.cos(th * DEG) : Math.sin(th * DEG))} = ${v}.` };
+  },
+});
+
+/* M3 Forward kinematics */
+function armHand(t1, t2, l = 1) {
+  return [l * Math.cos(t1) + l * Math.cos(t1 + t2), l * Math.sin(t1) + l * Math.sin(t1 + t2)];
+}
+MODULES.push({
+  id: "arm", title: "A robot arm: forward and inverse kinematics", ref: "Section 2.3, “Planar manipulation”: p(q) and min over q of ‖p(q) − p*‖²",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <p>The paper's example is a flat robot arm with two links, each of length l. Its configuration is <code>q = [θ₁, θ₂]</code>:</p>
+    <ul><li>θ₁ is the shoulder angle, measured from the x-axis.</li><li>θ₂ is the elbow angle, measured from the first link.</li></ul>
+    <p>Using module 2, the elbow is at <code>(l cos θ₁, l sin θ₁)</code>. The second link adds the same pattern with angle θ₁ + θ₂:</p>
+    <div class="formula">p(q) = ( l cos θ₁ + l cos(θ₁+θ₂),  l sin θ₁ + l sin(θ₁+θ₂) )</div>
+    <ul><li><b>Forward kinematics:</b> angles → hand position. Easy: plug into the formula.</li>
+    <li><b>Inverse kinematics:</b> target position p* → angles. Hard: the paper turns it into a search, <code>min over q of ‖p(q) − p*‖²</code>. In words: find the angles that make the squared distance (module 1) between hand and target smallest.</li></ul>
+    <div class="worked"><b>Worked example.</b> l = 1, θ₁ = 90°, θ₂ = −90°. Elbow = (cos 90°, sin 90°) = (0, 1). The second link points at θ₁ + θ₂ = 0°, adding (1, 0). Hand = (1, 1).</div></div>
+  <div class="card"><h3>Try it</h3>
+    <p class="muted">Move the sliders, or tap the canvas to place the orange target. “Auto-reach” solves the inverse kinematics with gradient descent (module 5). Each link has length l = 1.</p>
+    <div class="controls"></div>
+    <canvas class="cv" style="height:340px"></canvas>
+    <div class="btns"><button class="btn reach" type="button">Auto-reach the target</button></div>
+    <div class="readout"></div></div>`,
+  init(root, onShow, onHide) {
+    const cv = $(".cv", root), out = $(".readout", root), ctr = $(".controls", root);
+    let t1 = 45, t2 = 45, target = [0.5, 1.5], P, anim = null;
+    const s1 = addSlider(ctr, { label: "Shoulder θ₁", min: -180, max: 180, step: 1, value: t1, fmt: v => v + "°", oninput: v => { t1 = v; stop(); draw(); } });
+    const s2 = addSlider(ctr, { label: "Elbow θ₂", min: -180, max: 180, step: 1, value: t2, fmt: v => v + "°", oninput: v => { t2 = v; stop(); draw(); } });
+    function stop() { if (anim) { cancelAnimationFrame(anim); anim = null; } }
+    function loss(a, b) { const [x, y] = armHand(a, b); return (x - target[0]) ** 2 + (y - target[1]) ** 2; }
+    function draw() {
+      const K = palette(); P = makePlane(cv, 2.6); drawGrid(P, K);
+      const c = P.c, a = t1 * DEG, b = t2 * DEG;
+      const [ox, oy] = P.toS(0, 0);
+      c.strokeStyle = K.grid; c.setLineDash([4, 4]); c.lineWidth = 1.5; c.beginPath(); c.arc(ox, oy, 2 * P.s, 0, 2 * Math.PI); c.stroke(); c.setLineDash([]);
+      const e = [Math.cos(a), Math.sin(a)], hnd = armHand(a, b);
+      const [ex, ey] = P.toS(...e), [hx, hy] = P.toS(...hnd), [tx, ty] = P.toS(...target);
+      c.lineCap = "round"; c.strokeStyle = K.accent; c.lineWidth = 9;
+      c.beginPath(); c.moveTo(ox, oy); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke(); c.lineCap = "butt";
+      dot(c, ox, oy, 8, K.ink); dot(c, ex, ey, 6, K.ink); dot(c, hx, hy, 7, K.good);
+      c.strokeStyle = K.p2; c.lineWidth = 2.5; c.beginPath(); c.moveTo(tx - 8, ty - 8); c.lineTo(tx + 8, ty + 8); c.moveTo(tx + 8, ty - 8); c.lineTo(tx - 8, ty + 8); c.stroke();
+      const L = loss(a, b), far = Math.hypot(...target) > 2;
+      out.innerHTML = `<span>q = [${t1}°, ${t2}°]</span><span>elbow = (${fmt(e[0])}, ${fmt(e[1])})</span><span style="color:var(--good)">hand p(q) = (${fmt(hnd[0])}, ${fmt(hnd[1])})</span>
+        <span style="color:var(--plot2)">target p* = (${fmt(target[0])}, ${fmt(target[1])})</span><span>‖p(q) − p*‖² = ${fmt(L, 4)}</span>${far ? "<span>Target is outside reach (more than 2l away)</span>" : ""}`;
+    }
+    cv.addEventListener("pointerdown", e => {
+      if (!P) return; stop();
+      const [x, y] = pointerWorld(cv, e, P); target = [Math.round(x * 10) / 10, Math.round(y * 10) / 10]; draw();
+    });
+    $(".reach", root).addEventListener("click", () => {
+      stop(); let a = t1 * DEG, b = t2 * DEG, it = 0;
+      const step = () => {
+        for (let k = 0; k < 3; k++) {
+          const [x, y] = armHand(a, b), ex = x - target[0], ey = y - target[1];
+          const da = 2 * (ex * (-Math.sin(a) - Math.sin(a + b)) + ey * (Math.cos(a) + Math.cos(a + b)));
+          const db = 2 * (ex * -Math.sin(a + b) + ey * Math.cos(a + b));
+          a -= 0.08 * da; b -= 0.08 * db;
+        }
+        const wrap = v => Math.atan2(Math.sin(v), Math.cos(v));
+        a = wrap(a); b = wrap(b);
+        t1 = Math.round(a / DEG); t2 = Math.round(b / DEG); s1.value = t1; s2.value = t2; s1.refresh(); s2.refresh();
+        draw(); it++;
+        if (it < 150 && loss(a, b) > 1e-5) anim = requestAnimationFrame(step); else anim = null;
+      };
+      anim = requestAnimationFrame(step);
+    });
+    onShow(draw); onHide(stop);
+  },
+  quiz: [
+    { type: "num", q: "l = 1, θ₁ = 0°, θ₂ = 0°. What is the hand's x-coordinate?", answer: 2, tol: 0.01, why: "Both links point right: x = cos 0° + cos 0° = 1 + 1 = 2." },
+    { type: "num", q: "l = 1, θ₁ = 90°, θ₂ = 0°. What is the hand's y-coordinate?", answer: 2, tol: 0.01, why: "Both links point up: y = sin 90° + sin 90° = 1 + 1 = 2." },
+    { type: "num", q: "l = 1, θ₁ = 0°, θ₂ = 90°. What is the hand's y-coordinate?", answer: 1, tol: 0.01, why: "Elbow = (1, 0). The second link points at 0° + 90° = 90°, adding (0, 1). Hand = (1, 1), so y = 1." },
+    { type: "mc", q: "With l = 1, can the hand reach the point (3, 0)?", options: ["No: the hand is never more than 2l = 2 from the shoulder", "Yes, always", "Only if θ₂ = 0°", "Only with a feedback loop"], answer: 0, why: "Fully stretched, the arm is l + l = 2 long. (3, 0) is 3 away, so it is outside the workspace." },
+  ],
+  gen() {
+    const t1 = pick([0, 90, 180, -90]), t2 = pick([0, 90, -90, 180]), axis = pick(["x", "y"]);
+    const h = armHand(t1 * DEG, t2 * DEG), v = Math.round(axis === "x" ? h[0] : h[1]);
+    return { type: "num", q: `l = 1, θ₁ = ${t1}°, θ₂ = ${t2}°. What is the hand's ${axis}-coordinate?`, answer: v, tol: 0.01,
+      why: `${axis} = ${axis === "x" ? "cos" : "sin"}(${t1}°) + ${axis === "x" ? "cos" : "sin"}(${t1}° + ${t2}°) = ${v}.` };
+  },
+});
+
+/* M4 Rate of change */
+MODULES.push({
+  id: "rates", title: "Rate of change and the Euler step", ref: "Section 2.3 moves the arm with q_{t+1} = q_t + Δt · q̇_t",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <p>A <b>rate of change</b> is how much something changes per second: <code>rate = change ÷ time</code>. Speed is the rate of change of position.</p>
+    <p>A dot on top of a symbol means “its rate of change”. <code>q̇</code> is how fast the joint angle q is turning, in degrees (or radians) per second. Maths calls this a <b>derivative</b>; for a curve it is the slope at one point.</p>
+    <p>A computer moves time forward in small steps of size <b>Δt</b> (“delta t”). The <b>Euler step</b> is:</p>
+    <div class="formula">next value = current value + Δt × rate        q_{t+1} = q_t + Δt · q̇_t</div>
+    <p>It assumes the rate stays the same during the step, so smaller steps are more accurate.</p>
+    <div class="worked"><b>Worked example.</b> q = 10°, q̇ = 20°/s, Δt = 0.5 s. Next q = 10 + 0.5 × 20 = 20°.</div></div>
+  <div class="card"><h3>Try it</h3>
+    <p class="muted">Set a starting angle, a turning speed and a step size, then press Step.</p>
+    <div class="controls"></div>
+    <canvas class="cv" style="height:220px"></canvas>
+    <div class="btns"><button class="btn step" type="button">Step</button><button class="btn ghost reset" type="button">Reset</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Step</th><th>Time</th><th>Calculation</th><th>q</th></tr></thead><tbody class="log"></tbody></table></div></div>`,
+  init(root, onShow) {
+    const cv = $(".cv", root), ctr = $(".controls", root), log = $(".log", root);
+    let q0 = 10, qd = 20, dt = 0.5, rows = [];
+    const reset = () => { rows = [{ t: 0, q: q0, calc: "start" }]; $(".step", root).textContent = "Step"; render(); };
+    addSlider(ctr, { label: "Start angle q₀", min: -90, max: 90, step: 5, value: q0, fmt: v => v + "°", oninput: v => { q0 = v; reset(); } });
+    addSlider(ctr, { label: "Turn rate q̇", min: -60, max: 60, step: 5, value: qd, fmt: v => v + "°/s", oninput: v => { qd = v; reset(); } });
+    addSlider(ctr, { label: "Step size Δt", min: 0.1, max: 2, step: 0.1, value: dt, fmt: v => fmt(v, 1) + " s", oninput: v => { dt = v; reset(); } });
+    function draw() {
+      const K = palette(), { c, w, h } = canvasCtx(cv); c.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2 + 10, R = Math.min(w, h) * 0.38;
+      c.strokeStyle = K.grid; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, R, 0, 2 * Math.PI); c.stroke();
+      c.strokeStyle = K.line; c.beginPath(); c.moveTo(cx - R - 10, cy); c.lineTo(cx + R + 10, cy); c.stroke();
+      rows.forEach((r, i) => {
+        const a = r.q * DEG, last = i === rows.length - 1;
+        c.globalAlpha = last ? 1 : 0.25;
+        c.lineCap = "round"; c.strokeStyle = K.accent; c.lineWidth = last ? 8 : 4;
+        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + R * Math.cos(a), cy - R * Math.sin(a)); c.stroke();
+      });
+      c.globalAlpha = 1; c.lineCap = "butt"; dot(c, cx, cy, 7, K.ink);
+      const cur = rows[rows.length - 1];
+      c.fillStyle = K.ink; c.font = "13px sans-serif"; c.fillText(`q = ${fmt(cur.q, 1)}° at t = ${fmt(cur.t, 1)} s`, 10, 20);
+    }
+    function render() {
+      log.innerHTML = rows.map((r, i) => `<tr><td>${i}</td><td>${fmt(r.t, 1)} s</td><td>${r.calc}</td><td>${fmt(r.q, 1)}°</td></tr>`).join("");
+      draw();
+    }
+    $(".step", root).addEventListener("click", () => {
+      if (rows.length > 30) { $(".step", root).textContent = "Max 30 steps: press Reset"; return; }
+      const p = rows[rows.length - 1], q = p.q + dt * qd;
+      rows.push({ t: p.t + dt, q, calc: `${fmt(p.q, 1)} + ${fmt(dt, 1)} × ${qd} = ${fmt(q, 1)}` }); render();
+    });
+    $(".reset", root).addEventListener("click", reset);
+    rows = [{ t: 0, q: q0, calc: "start" }];
+    onShow(render);
+  },
+  quiz: [
+    { type: "num", q: "A robot is at 2 m at t = 1 s and at 5 m at t = 2 s. What is its average speed in m/s?", answer: 3, tol: 0.01, why: "Change = 5 − 2 = 3 m, over 1 s: 3 ÷ 1 = 3 m/s." },
+    { type: "num", q: "q = 10°, q̇ = 20°/s, Δt = 0.5 s. What is q after one Euler step (in degrees)?", answer: 20, tol: 0.01, why: "10 + 0.5 × 20 = 10 + 10 = 20°." },
+    { type: "num", q: "q = 30°, q̇ = −10°/s, Δt = 1 s. What is q after two Euler steps?", answer: 10, tol: 0.01, why: "Step 1: 30 + 1 × (−10) = 20. Step 2: 20 + 1 × (−10) = 10°." },
+    { type: "mc", q: "What happens if you make Δt smaller?", options: ["More accurate, but more steps to cover the same time", "Less accurate", "The robot gets faster", "No effect at all"], answer: 0, why: "The Euler step assumes the rate is constant within each step. Shorter steps make that assumption closer to true." },
+  ],
+  gen() {
+    const q = ri(0, 90), qd = ri(-8, 8) * 5, dt = pick([0.1, 0.5, 1, 2]), a = q + dt * qd;
+    return { type: "num", q: `q = ${q}°, q̇ = ${qd}°/s, Δt = ${dt} s. What is q after one Euler step?`, answer: a, tol: 0.01, why: `${q} + ${dt} × ${qd} = ${fmt(a)}°.` };
+  },
+});
+
+/* M5 Gradient descent */
+MODULES.push({
+  id: "gd", title: "Loss and gradient descent", ref: "how every model in Sections 3–5 is trained; ∇ appears in the policy-gradient formulas of Section 3",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <p>A <b>loss</b> L is one number that says how wrong a model is. Training means finding the weights w that make the loss as small as possible, written <code>argmin over w of L(w)</code>.</p>
+    <p>The <b>slope</b> (the gradient) of L at your current w tells you which way is uphill. So take a small step the other way:</p>
+    <div class="formula">w_new = w − η × slope</div>
+    <p><b>η</b> (“eta”) is the <b>learning rate</b>, the step size. Too small: very slow. Too big: you overshoot and can blow up.</p>
+    <p>A real model has millions of weights. The gradient <code>∇L</code> is then a list of slopes, one per weight, and the same rule updates every weight at once.</p>
+    <h4>A common loss: mean squared error</h4>
+    <div class="formula">MSE = average of (prediction − target)²</div>
+    <div class="worked"><b>Worked example.</b> L(w) = (w − 3)², whose slope is 2(w − 3). At w = 5 the slope is 2 × 2 = 4. With η = 0.1: w_new = 5 − 0.1 × 4 = 4.6, a bit closer to the best value w = 3.</div></div>
+  <div class="card"><h3>Try it</h3>
+    <p class="muted">The curve is L(w) = (w − 3)². Press Step to roll the ball downhill. Try a learning rate above 1.0 to see it blow up.</p>
+    <div class="controls"></div>
+    <canvas class="cv" style="height:300px"></canvas>
+    <div class="btns"><button class="btn step" type="button">Step</button><button class="btn run" type="button">Run 20 steps</button><button class="btn ghost reset" type="button">Reset</button></div>
+    <div class="readout"></div></div>`,
+  init(root, onShow, onHide) {
+    const cv = $(".cv", root), ctr = $(".controls", root), out = $(".readout", root);
+    let eta = 0.1, w = -1, trail = [w], timer = null;
+    const L = x => (x - 3) ** 2, slope = x => 2 * (x - 3);
+    addSlider(ctr, { label: "Learning rate η", min: 0.01, max: 1.2, step: 0.01, value: eta, fmt: v => fmt(v), oninput: v => { eta = v; draw(); } });
+    function draw() {
+      const K = palette(), { c, w: W, h: H } = canvasCtx(cv); c.clearRect(0, 0, W, H);
+      const x0 = -3, x1 = 9, yMax = 40, pad = 26;
+      const X = x => pad + (x - x0) / (x1 - x0) * (W - 2 * pad), Y = y => H - pad - Math.min(y, yMax) / yMax * (H - 2 * pad);
+      c.strokeStyle = K.line; c.lineWidth = 1; c.beginPath(); c.moveTo(pad, H - pad); c.lineTo(W - pad, H - pad); c.stroke();
+      c.fillStyle = K.muted; c.font = "11px sans-serif";
+      for (let i = x0; i <= x1; i++) c.fillText(String(i), X(i) - 3, H - pad + 14);
+      c.fillText("w", W - pad + 4, H - pad + 4); c.fillText("L(w)", pad, 14);
+      c.strokeStyle = K.accent; c.lineWidth = 2.5; c.beginPath();
+      for (let i = 0; i <= 200; i++) { const x = x0 + (x1 - x0) * i / 200; i ? c.lineTo(X(x), Y(L(x))) : c.moveTo(X(x), Y(L(x))); }
+      c.stroke();
+      c.strokeStyle = K.p2; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath();
+      trail.forEach((t, i) => { const tx = Math.max(x0, Math.min(x1, t)); i ? c.lineTo(X(tx), Y(L(t))) : c.moveTo(X(tx), Y(L(t))); }); c.stroke(); c.setLineDash([]);
+      trail.forEach((t, i) => { if (t >= x0 && t <= x1) { c.globalAlpha = i === trail.length - 1 ? 1 : 0.35; dot(c, X(t), Y(L(t)), i === trail.length - 1 ? 8 : 4, K.p2); } });
+      c.globalAlpha = 1;
+      if (w >= x0 && w <= x1 && L(w) <= yMax) {
+        const s = slope(w), dx = 1.2;
+        c.strokeStyle = K.good; c.lineWidth = 2; c.beginPath(); c.moveTo(X(w - dx), Y(L(w) - s * dx)); c.lineTo(X(w + dx), Y(L(w) + s * dx)); c.stroke();
+      }
+      const big = Math.abs(w) > 1e6;
+      out.innerHTML = `<span>steps = ${trail.length - 1}</span><span>w = ${big ? "huge" : fmt(w, 3)}</span><span>L(w) = ${big ? "huge" : fmt(L(w), 3)}</span>
+        <span style="color:var(--good)">slope = 2(w − 3) = ${big ? "huge" : fmt(slope(w), 3)}</span><span>next w = w − ${fmt(eta)} × slope = ${big ? "huge" : fmt(w - eta * slope(w), 3)}</span>${!big && (w < x0 || w > x1) ? "<span>Ball is off the chart</span>" : ""}`;
+    }
+    const stepOnce = () => { if (Math.abs(w) < 1e12) { w = w - eta * slope(w); trail.push(w); } };
+    const stopRun = () => { if (timer) { clearInterval(timer); timer = null; } };
+    $(".step", root).addEventListener("click", () => { stopRun(); stepOnce(); draw(); });
+    $(".run", root).addEventListener("click", () => { stopRun(); let n = 0; timer = setInterval(() => { stepOnce(); draw(); if (++n >= 20) stopRun(); }, 90); });
+    $(".reset", root).addEventListener("click", () => { stopRun(); w = -1; trail = [w]; draw(); });
+    onShow(draw); onHide(stopRun);
+  },
+  quiz: [
+    { type: "num", q: "L(w) = (w − 3)², so the slope is 2(w − 3). What is the slope at w = 5?", answer: 4, tol: 0.01, why: "2 × (5 − 3) = 2 × 2 = 4." },
+    { type: "num", q: "Same loss, w = 5, learning rate η = 0.1. What is w after one gradient-descent step?", answer: 4.6, tol: 0.01, why: "w_new = 5 − 0.1 × 4 = 5 − 0.4 = 4.6." },
+    { type: "mc", q: "At your current w the slope is negative. Which way should w move?", options: ["Increase w", "Decrease w", "Stop training", "Set w to 0"], answer: 0, why: "A negative slope means the loss goes down as w goes up. w − η × (negative) adds to w, so w increases." },
+    { type: "num", q: "Predictions are (2, 4) and targets are (3, 4). What is the mean squared error?", answer: 0.5, tol: 0.01, why: "Errors: (2 − 3)² = 1 and (4 − 4)² = 0. Average = (1 + 0) ÷ 2 = 0.5." },
+  ],
+  gen() {
+    const cc = ri(-3, 5); let w = ri(-5, 8); if (w === cc) w = cc + 2;
+    const eta = pick([0.1, 0.25, 0.5]), s = 2 * (w - cc), nw = w - eta * s;
+    return { type: "num", q: `L(w) = (w − ${cc})², slope 2(w − ${cc}). With w = ${w} and η = ${eta}, what is w after one step?`, answer: nw, tol: 0.01,
+      why: `slope = 2 × (${w} − ${cc}) = ${s}. w_new = ${w} − ${eta} × ${s} = ${fmt(nw)}.` };
+  },
+});
+
+/* M6 Probability */
+MODULES.push({
+  id: "prob", title: "Probability and expectation", ref: "Section 3.1: policies π(a | s), the objective J(π) = E[G(τ)], and Monte Carlo estimates from a replay buffer",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <ul><li>A <b>probability</b> is a number from 0 (never) to 1 (always). The probabilities of all possible outcomes add up to 1.</li>
+    <li><b>Conditional probability</b> <code>P(a | s)</code>: the probability of a, given that we are in situation s.</li>
+    <li>A <b>stochastic policy</b> <code>π(a | s)</code> gives a probability to every action in every state. The robot rolls weighted dice to choose.</li>
+    <li>The <b>expected value</b> <code>E[X]</code> is the average you'd get over many tries: <code>E[X] = Σ probability × value</code>.</li>
+    <li>When the exact sum is impossible to compute, take many random samples and average them. This is a <b>Monte Carlo estimate</b>. RL papers do this with samples from a replay buffer.</li></ul>
+    <div class="worked"><b>Worked example.</b> A grasp succeeds 70% of the time (reward 1) and fails 30% (reward 0). E[reward] = 0.7 × 1 + 0.3 × 0 = 0.7.</div></div>
+  <div class="card"><h3>Try it: a policy with three actions</h3>
+    <p class="muted">Set how likely each action is (the sliders are rescaled so they add to 1) and its reward. Then sample and watch the Monte Carlo average approach the exact expectation.</p>
+    <div class="acts"></div>
+    <div class="bars"></div>
+    <div class="readout"></div>
+    <div class="btns"><button class="btn s10" type="button">Sample 10</button><button class="btn s1000" type="button">Sample 1000</button><button class="btn ghost sreset" type="button">Clear samples</button></div>
+    <div class="readout mc"></div></div>`,
+  init(root, onShow) {
+    const acts = [{ n: "Left", wt: 2, r: 0 }, { n: "Stay", wt: 3, r: 1 }, { n: "Right", wt: 5, r: 4 }];
+    let n = 0, sum = 0;
+    const wrap = $(".acts", root), bars = $(".bars", root), out = $(".readout", root), mc = $(".mc", root);
+    acts.forEach(a => {
+      const row = document.createElement("div"); row.className = "row3";
+      row.innerHTML = `<b>${a.n}</b><span></span><label class="muted">reward <input type="number" step="1" value="${a.r}"></label>`;
+      const sl = document.createElement("input"); sl.type = "range"; sl.min = 0; sl.max = 10; sl.step = 1; sl.value = a.wt; sl.style.width = "100%"; sl.style.accentColor = "var(--accent)";
+      sl.setAttribute("aria-label", a.n + " weight");
+      row.children[1].appendChild(sl);
+      sl.addEventListener("input", () => { a.wt = +sl.value; clear(); });
+      $("input[type=number]", row).addEventListener("input", e => { const v = parseFloat(e.target.value); a.r = isFinite(v) ? v : 0; clear(); });
+      wrap.appendChild(row);
+    });
+    const probs = () => { const t = acts.reduce((s, a) => s + a.wt, 0); return acts.map(a => t ? a.wt / t : 1 / acts.length); };
+    function clear() { n = 0; sum = 0; render(); }
+    function render() {
+      const p = probs(), E = p.reduce((s, pi, i) => s + pi * acts[i].r, 0);
+      bars.innerHTML = acts.map((a, i) => `<div class="b"><span>P(${a.n})</span><div class="track"><div class="fill" style="width:${p[i] * 100}%"></div></div><span>${fmt(p[i])}</span></div>`).join("");
+      out.innerHTML = `<span>E[reward] = ${acts.map((a, i) => `${fmt(p[i])}×${fmt(a.r)}`).join(" + ")} = ${fmt(E, 3)}</span>`;
+      mc.innerHTML = `<span>samples = ${n}</span><span>Monte Carlo average = ${n ? fmt(sum / n, 3) : "–"}</span>${n ? `<span>gap from exact = ${fmt(Math.abs(sum / n - E), 3)}</span>` : ""}`;
+    }
+    function sample(k) {
+      const p = probs();
+      for (let j = 0; j < k; j++) { let u = Math.random(), i = 0; while (i < p.length - 1 && u > p[i]) { u -= p[i]; i++; } sum += acts[i].r; n++; }
+      render();
+    }
+    $(".s10", root).addEventListener("click", () => sample(10));
+    $(".s1000", root).addEventListener("click", () => sample(1000));
+    $(".sreset", root).addEventListener("click", clear);
+    onShow(render);
+  },
+  quiz: [
+    { type: "num", q: "A die game pays €6 if you roll a six and €0 otherwise. What is the expected payout in €?", answer: 1, tol: 0.01, why: "P(six) = 1/6. E = (1/6) × 6 + (5/6) × 0 = 1." },
+    { type: "num", q: "In state s, P(left | s) = 0.2 and P(right | s) = 0.5. The only other action is stay. What is P(stay | s)?", answer: 0.3, tol: 0.001, why: "All probabilities for state s add to 1: 1 − 0.2 − 0.5 = 0.3." },
+    { type: "num", q: "An action gives +10 half the time and −2 the other half. What is its expected reward?", answer: 4, tol: 0.01, why: "0.5 × 10 + 0.5 × (−2) = 5 − 1 = 4." },
+    { type: "mc", q: "What is a Monte Carlo estimate of E[X]?", options: ["The average of many random samples of X", "The largest sample of X", "The first sample of X", "An exact formula that needs no samples"], answer: 0, why: "Monte Carlo replaces an impossible exact sum with the average of many samples. More samples give a better estimate." },
+  ],
+  gen() {
+    const p = ri(1, 9) / 10, a = ri(-5, 10), b = ri(-5, 10), E = p * a + (1 - p) * b;
+    return { type: "num", q: `An outcome gives ${a} with probability ${p} and ${b} otherwise. What is the expected value?`, answer: E, tol: 0.01,
+      why: `${p} × ${a} + ${fmt(1 - p)} × ${b} = ${fmt(E, 3)}.` };
+  },
+});
+
+/* M7 Gaussian */
+MODULES.push({
+  id: "gauss", title: "The Gaussian and normalisation", ref: "Section 1.1 stores each feature's mean and standard deviation; Section 4's generative models are built on Gaussian noise",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <p>The <b>Gaussian</b> (or normal) distribution is the bell curve, written <code>𝒩(μ, σ²)</code>.</p>
+    <ul><li><b>μ</b> (“mu”), the <b>mean</b>, is the centre: the average value.</li>
+    <li><b>σ</b> (“sigma”), the <b>standard deviation</b>, is the width: how spread out the values are. σ² is called the variance.</li>
+    <li>About 68% of values land within μ ± σ, and about 95% within μ ± 2σ.</li></ul>
+    <h4>Normalisation</h4>
+    <p>Robot data mixes features on very different scales: joint angles in degrees, gripper width in millimetres, pixel values from 0 to 255. Models train better when every feature is on a similar scale, so each value is rescaled:</p>
+    <div class="formula">z = (x − μ) ÷ σ</div>
+    <p>z says “how many standard deviations above the mean”. This is why the LeRobot dataset stores a mean and standard deviation for every feature.</p>
+    <div class="worked"><b>Worked example.</b> A joint angle is 12°, the dataset mean is 10° and the standard deviation is 2°. z = (12 − 10) ÷ 2 = 1.</div></div>
+  <div class="card"><h3>Try it</h3>
+    <div class="controls"></div>
+    <canvas class="cv" style="height:280px"></canvas>
+    <div class="readout g"></div>
+    <h4>Normalisation calculator</h4>
+    <div class="ansrow"><label>x <input type="number" class="nx" value="12"></label><label>μ <input type="number" class="nm" value="10"></label><label>σ <input type="number" class="ns" value="2"></label></div>
+    <div class="readout n"></div></div>`,
+  init(root, onShow) {
+    const cv = $(".cv", root), ctr = $(".controls", root), out = $(".g", root), nout = $(".n", root);
+    let mu = 0, sg = 1;
+    addSlider(ctr, { label: "Mean μ", min: -3, max: 3, step: 0.1, value: mu, fmt: v => fmt(v, 1), oninput: v => { mu = v; draw(); } });
+    addSlider(ctr, { label: "Std dev σ", min: 0.3, max: 3, step: 0.1, value: sg, fmt: v => fmt(v, 1), oninput: v => { sg = v; draw(); } });
+    function draw() {
+      const K = palette(), { c, w, h } = canvasCtx(cv); c.clearRect(0, 0, w, h);
+      const x0 = -6, x1 = 6, yMax = 1.4, pad = 24;
+      const X = x => pad + (x - x0) / (x1 - x0) * (w - 2 * pad), Y = y => h - pad - y / yMax * (h - 2 * pad);
+      c.fillStyle = K.soft; c.beginPath(); c.moveTo(X(mu - sg), Y(0));
+      for (let i = 0; i <= 100; i++) { const x = mu - sg + 2 * sg * i / 100; c.lineTo(X(x), Y(gaussPdf(x, mu, sg))); }
+      c.lineTo(X(mu + sg), Y(0)); c.closePath(); c.fill();
+      c.strokeStyle = K.line; c.lineWidth = 1; c.beginPath(); c.moveTo(pad, Y(0)); c.lineTo(w - pad, Y(0)); c.stroke();
+      c.fillStyle = K.muted; c.font = "11px sans-serif"; for (let i = x0; i <= x1; i++) c.fillText(String(i), X(i) - 3, Y(0) + 14);
+      c.strokeStyle = K.accent; c.lineWidth = 2.5; c.beginPath();
+      for (let i = 0; i <= 300; i++) { const x = x0 + (x1 - x0) * i / 300; const y = gaussPdf(x, mu, sg); i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)); }
+      c.stroke();
+      c.strokeStyle = K.p2; c.setLineDash([4, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(mu), Y(0)); c.lineTo(X(mu), Y(gaussPdf(mu, mu, sg))); c.stroke(); c.setLineDash([]);
+      c.fillStyle = K.ink; c.font = "12px sans-serif"; c.fillText("shaded: μ ± σ ≈ 68% of values", pad, 16);
+      out.innerHTML = `<span>μ = ${fmt(mu, 1)}</span><span>σ = ${fmt(sg, 1)}</span><span>68% of values lie in [${fmt(mu - sg, 1)}, ${fmt(mu + sg, 1)}]</span><span>95% lie in [${fmt(mu - 2 * sg, 1)}, ${fmt(mu + 2 * sg, 1)}]</span>`;
+    }
+    function norm() {
+      const x = parseFloat($(".nx", root).value), m = parseFloat($(".nm", root).value), s = parseFloat($(".ns", root).value);
+      nout.innerHTML = !(isFinite(x) && isFinite(m) && isFinite(s)) ? "<span>Enter three numbers</span>" : s <= 0 ? "<span>σ must be above 0</span>" :
+        `<span>z = (${fmt(x)} − ${fmt(m)}) ÷ ${fmt(s)} = ${fmt((x - m) / s, 3)}</span>`;
+    }
+    $$("input[type=number]", root).forEach(i => i.addEventListener("input", norm));
+    norm();
+    onShow(draw);
+  },
+  quiz: [
+    { type: "num", q: "x = 12, μ = 10, σ = 2. What is the normalised value z?", answer: 1, tol: 0.01, why: "(12 − 10) ÷ 2 = 1. The value is one standard deviation above the mean." },
+    { type: "mc", q: "Roughly what share of Gaussian values lie within μ ± σ?", options: ["68%", "50%", "95%", "100%"], answer: 0, why: "About 68% lie within one standard deviation, and about 95% within two." },
+    { type: "num", q: "x = 4, μ = 10, σ = 3. What is z?", answer: -2, tol: 0.01, why: "(4 − 10) ÷ 3 = −6 ÷ 3 = −2: two standard deviations below the mean." },
+    { type: "mc", q: "What happens to the bell curve when σ gets bigger?", options: ["It gets wider and flatter", "It moves to the right", "It gets taller and narrower", "Nothing"], answer: 0, why: "σ is the spread. More spread means a wider curve; it also gets flatter because the total area stays 1." },
+  ],
+  gen() {
+    const mu = ri(-10, 20), sg = pick([1, 2, 4, 5, 10]), z = pick([-2, -1, 0.5, 1, 2, 3]), x = mu + z * sg;
+    return { type: "num", q: `x = ${fmt(x)}, μ = ${mu}, σ = ${sg}. What is z?`, answer: z, tol: 0.01, why: `(${fmt(x)} − ${mu}) ÷ ${sg} = ${fmt(z)}.` };
+  },
+});
+
+/* M8 RL */
+MODULES.push({
+  id: "rl", title: "Reinforcement learning basics", ref: "Section 3.1: the MDP, return G(τ), discount γ, V and Q, and the Bellman relation",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <p>RL describes a robot's task as a <b>Markov decision process (MDP)</b>. The pieces:</p>
+    <ul><li><b>State s</b>: the situation now (joint angles, camera image).</li><li><b>Action a</b>: what the robot does.</li>
+    <li><b>Transition</b> <code>P(s′ | s, a)</code>: the probability of landing in the next state s′.</li>
+    <li><b>Reward r</b>: a score for each step. <b>Policy π(a | s)</b>: how the robot chooses actions.</li></ul>
+    <h4>Return and discount</h4>
+    <div class="formula">G = r₀ + γ·r₁ + γ²·r₂ + γ³·r₃ + …</div>
+    <p>The discount <b>γ</b> (between 0 and 1) makes later rewards count less. The paper notes the effective horizon is about <code>1 ÷ (1 − γ)</code> steps.</p>
+    <h4>Values</h4>
+    <ul><li><code>V(s)</code>: the expected return starting from s and following the policy.</li>
+    <li><code>Q(s, a)</code>: the expected return if you take action a first, then follow the policy.</li></ul>
+    <p>They are linked by the <b>Bellman relation</b>: a move is worth its reward now plus the discounted value of where it lands.</p>
+    <div class="formula">Q(s, a) = E[ r + γ · V(s′) ]</div>
+    <div class="worked"><b>Worked example.</b> Rewards (0, 0, 1) with γ = 0.9: G = 0 + 0.9 × 0 + 0.9² × 1 = 0.81.</div></div>
+  <div class="card"><h3>Try it: discounted return</h3>
+    <div class="controls c1"></div>
+    <div class="ansrow rw"></div>
+    <div class="tablewrap"><table><thead><tr><th>t</th><th>r_t</th><th>γ^t</th><th>γ^t · r_t</th></tr></thead><tbody class="rt"></tbody></table></div>
+    <div class="readout r1"></div></div>
+  <div class="card"><h3>Try it: values in a corridor</h3>
+    <p class="muted">The robot lives in 6 cells and can move left or right. Entering the goal (right end) gives reward +1, and the episode ends. Press “Bellman sweep” to update every cell with V(s) = max over moves of [r + γ·V(s′)]. Values spread back from the goal, and the arrows show the best move.</p>
+    <div class="controls c2"></div>
+    <canvas class="cv" style="height:150px"></canvas>
+    <div class="btns"><button class="btn sweep" type="button">Bellman sweep</button><button class="btn ghost vreset" type="button">Reset values</button></div>
+    <div class="readout r2"></div></div>`,
+  init(root, onShow) {
+    const rewards = [0, 0, 0, 0, 0, 1]; let g1 = 0.9;
+    const rw = $(".rw", root), rt = $(".rt", root), r1 = $(".r1", root);
+    addSlider($(".c1", root), { label: "Discount γ", min: 0, max: 1, step: 0.01, value: g1, fmt: v => fmt(v), oninput: v => { g1 = v; ret(); } });
+    rewards.forEach((r, i) => {
+      const l = document.createElement("label"); l.innerHTML = `r<sub>${i}</sub> <input type="number" step="1" value="${r}" style="width:70px">`;
+      $("input", l).addEventListener("input", e => { const v = parseFloat(e.target.value); rewards[i] = isFinite(v) ? v : 0; ret(); });
+      rw.appendChild(l);
+    });
+    function ret() {
+      let G = 0;
+      rt.innerHTML = rewards.map((r, t) => { const d = g1 ** t; G += d * r; return `<tr><td>${t}</td><td>${fmt(r)}</td><td>${fmt(d, 3)}</td><td>${fmt(d * r, 3)}</td></tr>`; }).join("");
+      r1.innerHTML = `<span>G = ${fmt(G, 3)}</span><span>effective horizon 1 ÷ (1 − γ) = ${g1 >= 1 ? "∞" : fmt(1 / (1 - g1), 1)} steps</span>`;
+    }
+    ret();
+
+    const N = 6, GOAL = 5; let g2 = 0.9, V = new Array(N).fill(0), sweeps = 0;
+    const cv = $(".cv", root), r2 = $(".r2", root);
+    addSlider($(".c2", root), { label: "Discount γ", min: 0.1, max: 1, step: 0.05, value: g2, fmt: v => fmt(v), oninput: v => { g2 = v; V.fill(0); sweeps = 0; draw(); } });
+    const moveVal = (s, a) => { const s2 = Math.max(0, Math.min(N - 1, s + a)); return (s2 === GOAL ? 1 : 0) + g2 * (s2 === GOAL ? 0 : V[s2]); };
+    function draw() {
+      const K = palette(), { c, w, h } = canvasCtx(cv); c.clearRect(0, 0, w, h);
+      const cw = (w - 20) / N, top = 30, ch = h - 60;
+      for (let s = 0; s < N; s++) {
+        const x = 10 + s * cw;
+        c.fillStyle = s === GOAL ? K.good : K.soft; c.globalAlpha = s === GOAL ? 0.35 : Math.min(1, 0.2 + V[s]);
+        c.fillRect(x + 2, top, cw - 4, ch); c.globalAlpha = 1;
+        c.strokeStyle = K.line; c.lineWidth = 1; c.strokeRect(x + 2, top, cw - 4, ch);
+        c.fillStyle = K.ink; c.font = "bold 14px sans-serif"; c.textAlign = "center";
+        c.fillText(s === GOAL ? "GOAL" : "V = " + fmt(V[s], 3), x + cw / 2, top + ch / 2 + 5);
+        c.font = "11px sans-serif"; c.fillStyle = K.muted; c.fillText("cell " + s, x + cw / 2, top - 8);
+        if (s !== GOAL && sweeps > 0) {
+          const L = moveVal(s, -1), R = moveVal(s, 1), dir = R >= L ? 1 : -1, ax = x + cw / 2, ay = top + ch + 16;
+          if (Math.max(L, R) > 0) arrow(c, ax - dir * 14, ay, ax + dir * 14, ay, K.accent, 2);
+        }
+      }
+      c.textAlign = "start";
+      r2.innerHTML = `<span>sweeps = ${sweeps}</span><span>V(cell 4) = ${fmt(V[4], 3)}</span><span>V(cell 0) = ${fmt(V[0], 3)}</span>`;
+    }
+    $(".sweep", root).addEventListener("click", () => {
+      const nv = V.slice(); for (let s = 0; s < N; s++) nv[s] = s === GOAL ? 0 : Math.max(moveVal(s, -1), moveVal(s, 1));
+      V = nv; sweeps++; draw();
+    });
+    $(".vreset", root).addEventListener("click", () => { V.fill(0); sweeps = 0; draw(); });
+    onShow(draw);
+  },
+  quiz: [
+    { type: "num", q: "Rewards are (0, 0, 1) and γ = 0.9. What is the return G?", answer: 0.81, tol: 0.001, why: "G = 0 + 0.9 × 0 + 0.9² × 1 = 0.81." },
+    { type: "num", q: "γ = 0.99. What is the effective horizon 1 ÷ (1 − γ), in steps?", answer: 100, tol: 0.5, why: "1 ÷ 0.01 = 100. Rewards much more than about 100 steps away barely count." },
+    { type: "num", q: "Taking action a gives reward r = 0 and lands in s′ with V(s′) = 10. With γ = 0.9, what is Q(s, a)?", answer: 9, tol: 0.01, why: "Bellman: Q = r + γ·V(s′) = 0 + 0.9 × 10 = 9." },
+    { type: "mc", q: "What does γ = 0 mean?", options: ["Only the immediate reward counts", "All future rewards count equally", "The robot never acts", "Rewards are doubled"], answer: 0, why: "γ^t = 0 for every t ≥ 1, so G = r₀. The robot ignores the future entirely." },
+  ],
+  gen() {
+    let r = [ri(0, 2), ri(0, 2), ri(0, 2)]; if (r.every(x => x === 0)) r[2] = 1;
+    const g = pick([0.5, 0.9]), G = r[0] + g * r[1] + g * g * r[2];
+    return { type: "num", q: `Rewards are (${r.join(", ")}) and γ = ${g}. What is G?`, answer: G, tol: 0.001,
+      why: `G = ${r[0]} + ${g} × ${r[1]} + ${g}² × ${r[2]} = ${fmt(G, 4)}.` };
+  },
+});
+
+/* M9 Generative models */
+MODULES.push({
+  id: "gen", title: "Generative models: KL, VAEs and diffusion", ref: "Section 4.1 (VAEs, diffusion, flow matching), used by ACT (4.2), Diffusion Policy (4.3) and π₀ (5.3)",
+  body: `
+  <div class="card"><h3>Why robots need them</h3>
+    <p>Human demonstrations disagree. To pass an obstacle, some people go left and some go right. Train a model to output one action with squared error, and it learns the <b>average</b>: straight into the obstacle.</p>
+    <p>A <b>generative model</b> learns the whole distribution of good actions instead. At run time it <b>samples</b> one, so it picks left or right, never the crash in the middle.</p></div>
+  <div class="card"><h3>Try it: the averaging problem</h3>
+    <canvas class="cv cvA" style="height:300px"></canvas>
+    <div class="btns"><button class="btn sampleA" type="button">Sample from the generative model</button></div>
+    <p class="muted">Grey: 10 demonstrations. Red dashed: the average of all of them. Green: one sample.</p></div>
+  <div class="card"><h3>KL divergence</h3>
+    <p><code>D_KL(p ‖ q)</code> measures how different distribution p is from distribution q.</p>
+    <ul><li>It is 0 when p and q are identical, and positive otherwise.</li>
+    <li>It is <b>not symmetric</b>: D_KL(p ‖ q) and D_KL(q ‖ p) are usually different, so it isn't a true distance.</li></ul>
+    <p>For two Gaussians with the same σ it simplifies to <code>(μ_p − μ_q)² ÷ (2σ²)</code>.</p>
+    <div class="controls kc"></div>
+    <canvas class="cv cvK" style="height:240px"></canvas>
+    <div class="readout kr"></div></div>
+  <div class="card"><h3>VAE, diffusion and flow matching in one paragraph each</h3>
+    <p><b>VAE (variational auto-encoder).</b> An encoder squeezes the input into a small code z; a decoder rebuilds the input from z. The loss is <i>reconstruction error</i> plus a <i>KL term</i> that keeps z close to a standard Gaussian 𝒩(0, 1). <b>ACT</b> is a conditional VAE: z captures the “style” of a demonstration, and at run time z is set to its mean (0).</p>
+    <p><b>Diffusion.</b> Training takes real actions, adds Gaussian noise, and teaches a network to predict the noise that was added. Generating runs this in reverse: start from pure noise and remove it step by step. <b>Diffusion Policy</b> (Section 4.3) does this for action sequences.</p>
+    <p><b>Flow matching.</b> Instead of predicting noise, the network learns a velocity that moves a noise sample smoothly toward real data, like the Euler steps of module 4. <b>π₀</b> (Section 5.3) generates its actions this way.</p></div>
+  <div class="card"><h3>Try it: adding noise (the forward diffusion step)</h3>
+    <p class="muted">Each point is mixed with its own fixed random noise: x_noisy = √(1 − n)·x_clean + √n·ε. At n = 1 only noise is left. A diffusion model learns to undo this.</p>
+    <div class="controls dc"></div>
+    <canvas class="cv cvD" style="height:300px"></canvas></div>`,
+  init(root, onShow) {
+    /* averaging problem */
+    const cvA = $(".cvA", root), rng = mulberry32(7);
+    const demos = Array.from({ length: 10 }, (_, k) => ({ side: k < 5 ? -1 : 1, amp: 0.55 + rng() * 0.25 }));
+    let sampled = null;
+    function drawA() {
+      const K = palette(), { c, w, h } = canvasCtx(cvA); c.clearRect(0, 0, w, h);
+      const cx = w / 2, top = 26, bot = h - 26, half = Math.min(w * 0.42, 220);
+      const path = (side, amp) => { const pts = []; for (let i = 0; i <= 40; i++) { const f = i / 40; pts.push([cx + side * amp * half * Math.sin(Math.PI * f), bot - f * (bot - top)]); } return pts; };
+      const stroke = (pts, color, width, dash) => { c.strokeStyle = color; c.lineWidth = width; c.setLineDash(dash || []); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); c.setLineDash([]); };
+      c.fillStyle = K.muted; c.globalAlpha = 0.25; c.beginPath(); c.arc(cx, (top + bot) / 2, Math.min(42, half * 0.3), 0, 2 * Math.PI); c.fill(); c.globalAlpha = 1;
+      c.fillStyle = K.ink; c.font = "12px sans-serif"; c.textAlign = "center"; c.fillText("obstacle", cx, (top + bot) / 2 + 4);
+      demos.forEach(d => stroke(path(d.side, d.amp), K.muted, 1.5));
+      stroke([[cx, bot], [cx, top]], K.bad, 3, [8, 6]);
+      if (sampled) stroke(path(sampled.side, sampled.amp), K.good, 4);
+      dot(c, cx, bot, 7, K.accent); dot(c, cx, top, 7, K.good);
+      c.fillStyle = K.ink; c.fillText("start", cx, bot + 18); c.fillText("goal", cx, top - 10);
+      c.fillStyle = K.bad; c.textAlign = "start"; c.fillText("average → crash", cx + 8, bot - 30); c.textAlign = "start";
+    }
+    $(".sampleA", root).addEventListener("click", () => { sampled = { side: Math.random() < 0.5 ? -1 : 1, amp: 0.55 + Math.random() * 0.25 }; drawA(); });
+
+    /* KL */
+    const cvK = $(".cvK", root), kr = $(".kr", root), kc = $(".kc", root);
+    let mp = 0, sp = 1, mq = 1, sq = 1;
+    addSlider(kc, { label: "p: mean", min: -3, max: 3, step: 0.1, value: mp, fmt: v => fmt(v, 1), oninput: v => { mp = v; drawK(); } });
+    addSlider(kc, { label: "p: std dev", min: 0.4, max: 2.5, step: 0.1, value: sp, fmt: v => fmt(v, 1), oninput: v => { sp = v; drawK(); } });
+    addSlider(kc, { label: "q: mean", min: -3, max: 3, step: 0.1, value: mq, fmt: v => fmt(v, 1), oninput: v => { mq = v; drawK(); } });
+    addSlider(kc, { label: "q: std dev", min: 0.4, max: 2.5, step: 0.1, value: sq, fmt: v => fmt(v, 1), oninput: v => { sq = v; drawK(); } });
+    function drawK() {
+      const K = palette(), { c, w, h } = canvasCtx(cvK); c.clearRect(0, 0, w, h);
+      const x0 = -6, x1 = 6, pad = 22, yMax = 1.05;
+      const X = x => pad + (x - x0) / (x1 - x0) * (w - 2 * pad), Y = y => h - pad - y / yMax * (h - 2 * pad);
+      c.strokeStyle = K.line; c.lineWidth = 1; c.beginPath(); c.moveTo(pad, Y(0)); c.lineTo(w - pad, Y(0)); c.stroke();
+      [[mp, sp, K.accent, "p"], [mq, sq, K.p2, "q"]].forEach(([m, s, color, name]) => {
+        c.strokeStyle = color; c.lineWidth = 2.5; c.beginPath();
+        for (let i = 0; i <= 300; i++) { const x = x0 + (x1 - x0) * i / 300; const y = gaussPdf(x, m, s); i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)); }
+        c.stroke(); c.fillStyle = color; c.font = "bold 13px sans-serif"; c.fillText(name, X(m) - 4, Y(gaussPdf(m, m, s)) - 6);
+      });
+      kr.innerHTML = `<span style="color:var(--accent)">D_KL(p ‖ q) = ${fmt(klGauss(mp, sp, mq, sq), 3)}</span><span style="color:var(--plot2)">D_KL(q ‖ p) = ${fmt(klGauss(mq, sq, mp, sp), 3)}</span>`;
+    }
+
+    /* diffusion */
+    const cvD = $(".cvD", root), dc = $(".dc", root), r2 = mulberry32(42);
+    const pts = Array.from({ length: 180 }, (_, i) => {
+      const a = 2 * Math.PI * i / 180, rad = 2 + 0.6 * Math.cos(5 * a);
+      return { x: rad * Math.cos(a), y: rad * Math.sin(a), ex: seededNormal(r2) * 1.4, ey: seededNormal(r2) * 1.4 };
+    });
+    let nz = 0;
+    addSlider(dc, { label: "Noise level n", min: 0, max: 1, step: 0.01, value: nz, fmt: v => fmt(v), oninput: v => { nz = v; drawD(); } });
+    function drawD() {
+      const K = palette(), P = makePlane(cvD, 4.5); drawGrid(P, K);
+      const a = Math.sqrt(1 - nz), b = Math.sqrt(nz);
+      pts.forEach(p => { const [x, y] = P.toS(a * p.x + b * p.ex, a * p.y + b * p.ey); dot(P.c, x, y, 3, K.accent); });
+      P.c.fillStyle = K.ink; P.c.font = "12px sans-serif";
+      P.c.fillText(nz < 0.05 ? "clean data" : nz > 0.95 ? "pure noise" : "partly noisy", 10, 18);
+    }
+    onShow(drawA); onShow(drawK); onShow(drawD);
+  },
+  quiz: [
+    { type: "mc", q: "Half the demos go left of an obstacle and half go right. Why is training a single output with squared error a problem?", options: ["The average of left and right goes straight into the obstacle", "Averages are slow to compute", "Squared error needs a GPU", "There is no problem"], answer: 0, why: "Squared error pulls the prediction to the mean of the targets, which here is the crash path. A generative model samples one valid mode instead." },
+    { type: "num", q: "What is D_KL(p ‖ p), the KL divergence of a distribution from itself?", answer: 0, tol: 0.001, why: "Identical distributions differ by nothing, so the KL divergence is 0." },
+    { type: "mc", q: "Which statement about KL divergence is true?", options: ["It is never negative and usually not symmetric", "It can be negative", "It is always symmetric", "It equals the squared distance between samples"], answer: 0, why: "KL is ≥ 0, equal to 0 only for identical distributions, and D_KL(p ‖ q) usually differs from D_KL(q ‖ p). Try it in the widget." },
+    { type: "mc", q: "During training, what does a diffusion model's network learn to do?", options: ["Predict the noise that was added, so it can be removed", "Add noise to images", "Compute rewards", "Pick the average action"], answer: 0, why: "Training adds known noise and asks the network to predict it. Generation then removes predicted noise step by step, starting from pure noise." },
+    { type: "num", q: "p = 𝒩(0, 1) and q = 𝒩(2, 1), both with σ = 1. Using (μ_p − μ_q)² ÷ (2σ²), what is D_KL(p ‖ q)?", answer: 2, tol: 0.01, why: "(0 − 2)² ÷ (2 × 1²) = 4 ÷ 2 = 2." },
+  ],
+  gen() {
+    const m1 = ri(-3, 3), m2 = ri(-3, 3), s = pick([1, 2]), kl = (m1 - m2) ** 2 / (2 * s * s);
+    return { type: "num", q: `p = 𝒩(${m1}, ${s}²) and q = 𝒩(${m2}, ${s}²). Using (μ_p − μ_q)² ÷ (2σ²), what is D_KL(p ‖ q)?`, answer: kl, tol: 0.01,
+      why: `(${m1} − ${m2})² ÷ (2 × ${s}²) = ${(m1 - m2) ** 2} ÷ ${2 * s * s} = ${fmt(kl, 3)}.` };
+  },
+});
+
+/* M10 Attention */
+MODULES.push({
+  id: "attn", title: "Dot products, softmax and attention", ref: "the transformers inside ACT (Section 4.2) and VLAs (Section 5)",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <p><b>Dot product.</b> Multiply matching parts and add: <code>(a₁, a₂) · (b₁, b₂) = a₁b₁ + a₂b₂</code>. It is large when two vectors point the same way, so it works as a <b>similarity score</b>.</p>
+    <p><b>Softmax.</b> Turns any list of scores into weights between 0 and 1 that add to 1. Bigger score, bigger weight:</p>
+    <div class="formula">weightᵢ = e^(scoreᵢ) ÷ Σⱼ e^(scoreⱼ)</div>
+    <p><b>Attention.</b> Every input piece (a “token”: an image patch, a joint reading, a word) has a <i>query</i>, a <i>key</i> and a <i>value</i>, which are vectors.</p>
+    <ol><li>Score each key against the query with a dot product. Transformers also divide by √d (d = vector length) to keep scores in a good range.</li>
+    <li>Softmax the scores into weights.</li><li>Output = the weighted average of the values.</li></ol>
+    <p>In plain words: each token looks at all the others and mostly takes information from the ones most relevant to it.</p>
+    <div class="worked"><b>Worked example.</b> Weights 0.75 and 0.25, values 4 and 8. Output = 0.75 × 4 + 0.25 × 8 = 3 + 2 = 5.</div></div>
+  <div class="card"><h3>Try it: one attention step</h3>
+    <p class="muted">Drag the scores (as if they came from dot products) and edit the values. Softmax turns scores into weights, and the output is their weighted average.</p>
+    <div class="items"></div>
+    <div class="bars"></div>
+    <div class="readout"></div></div>`,
+  init(root, onShow) {
+    const items = [{ n: "cup", s: 2, v: 10 }, { n: "gripper", s: 1, v: 4 }, { n: "table", s: -1, v: 0 }];
+    const wrap = $(".items", root), bars = $(".bars", root), out = $(".readout", root);
+    items.forEach(it => {
+      const row = document.createElement("div"); row.className = "row3";
+      row.innerHTML = `<b>${it.n}</b><span></span><label class="muted">value <input type="number" step="1" value="${it.v}"></label>`;
+      const sl = addSlider(row.children[1], { label: "score", min: -3, max: 3, step: 0.1, value: it.s, fmt: v => fmt(v, 1), oninput: v => { it.s = v; render(); } });
+      sl.setAttribute("aria-label", it.n + " score");
+      $("input[type=number]", row).addEventListener("input", e => { const v = parseFloat(e.target.value); it.v = isFinite(v) ? v : 0; render(); });
+      wrap.appendChild(row);
+    });
+    function render() {
+      const ex = items.map(i => Math.exp(i.s)), tot = ex.reduce((a, b) => a + b, 0), wts = ex.map(e => e / tot);
+      const outV = wts.reduce((s, wv, i) => s + wv * items[i].v, 0);
+      bars.innerHTML = items.map((it, i) => `<div class="b"><span>w(${it.n})</span><div class="track"><div class="fill" style="width:${wts[i] * 100}%"></div></div><span>${fmt(wts[i], 3)}</span></div>`).join("");
+      out.innerHTML = `<span>e^score: ${ex.map(e => fmt(e, 2)).join(", ")}  (sum ${fmt(tot, 2)})</span><span>output = ${items.map((it, i) => `${fmt(wts[i], 2)}×${fmt(it.v)}`).join(" + ")} = ${fmt(outV, 3)}</span>`;
+    }
+    onShow(render);
+  },
+  quiz: [
+    { type: "num", q: "What is the dot product (1, 2) · (3, 1)?", answer: 5, tol: 0.01, why: "1 × 3 + 2 × 1 = 3 + 2 = 5." },
+    { type: "num", q: "Softmax of the scores (0, 0). What is the first weight?", answer: 0.5, tol: 0.001, why: "e⁰ = 1 for both, so each weight is 1 ÷ (1 + 1) = 0.5." },
+    { type: "num", q: "Attention weights are 0.75 and 0.25, and the values are 4 and 8. What is the output?", answer: 5, tol: 0.01, why: "0.75 × 4 + 0.25 × 8 = 3 + 2 = 5." },
+    { type: "mc", q: "You add the same number (say +2) to every score before softmax. What happens to the weights?", options: ["Nothing: they stay the same", "They all double", "They all become 0", "The first one always wins"], answer: 0, why: "Every e^(score) is multiplied by the same e², which cancels in the division. Only differences between scores matter. Check it in the widget." },
+  ],
+  gen() {
+    const a = [ri(-3, 4), ri(-3, 4)], b = [ri(-3, 4), ri(-3, 4)], d = a[0] * b[0] + a[1] * b[1];
+    return { type: "num", q: `What is (${a[0]}, ${a[1]}) · (${b[0]}, ${b[1]})?`, answer: d, tol: 0.01, why: `${a[0]} × ${b[0]} + ${a[1]} × ${b[1]} = ${a[0] * b[0]} + ${a[1] * b[1]} = ${d}.` };
+  },
+});
+
+/* M11 Action chunking */
+MODULES.push({
+  id: "act", title: "Putting it together: action chunks and ACT", ref: "Section 1.1's windows o_{t−H_o:t} and a_{t:t+H_a}, and ACT in Section 4.2",
+  body: `
+  <div class="card"><h3>The idea</h3>
+    <ul><li><b>Observation window</b> <code>o_{t−H_o:t}</code>: the recent frames the policy looks at, from H_o steps ago up to now.</li>
+    <li><b>Action chunk</b> <code>a_{t:t+H_a}</code>: instead of one action, the policy predicts the next H_a actions at once.</li>
+    <li>Chunks give smoother motion and fewer decisions, so small mistakes compound less.</li>
+    <li>Near the start or end of a recording some frames in a window don't exist. A <b>padding mask</b> marks them so the model ignores them.</li>
+    <li>Time covered by a chunk = <code>H_a ÷ fps</code> (frames per second).</li></ul>
+    <h4>ACT's training loss uses modules 1, 5 and 9</h4>
+    <div class="formula">loss = L1(predicted chunk, demo chunk) + β · D_KL( z ‖ 𝒩(0, 1) )</div>
+    <p><b>L1</b> is the average absolute difference, like MSE without squaring. β weights the KL term of the VAE.</p>
+    <div class="worked"><b>Worked example.</b> H_a = 50 actions at 50 fps: the chunk covers 50 ÷ 50 = 1 second of motion.</div></div>
+  <div class="card"><h3>Try it</h3>
+    <p class="muted">The recording has 40 frames (0–39). Blue: observation frames t−H_o … t. Orange: the H_a predicted actions t … t+H_a−1. Hatched: padded frames outside the recording.</p>
+    <div class="controls"></div>
+    <canvas class="cv" style="height:120px"></canvas>
+    <div class="readout"></div></div>`,
+  init(root, onShow) {
+    let t = 3, ho = 5, ha = 8, fps = 30; const EP = 40;
+    const cv = $(".cv", root), out = $(".readout", root), ctr = $(".controls", root);
+    addSlider(ctr, { label: "Current step t", min: 0, max: EP - 1, step: 1, value: t, fmt: v => v, oninput: v => { t = v; draw(); } });
+    addSlider(ctr, { label: "History H_o", min: 0, max: 8, step: 1, value: ho, fmt: v => v, oninput: v => { ho = v; draw(); } });
+    addSlider(ctr, { label: "Chunk size H_a", min: 1, max: 16, step: 1, value: ha, fmt: v => v, oninput: v => { ha = v; draw(); } });
+    addSlider(ctr, { label: "Frames per second", min: 5, max: 60, step: 5, value: fps, fmt: v => v, oninput: v => { fps = v; draw(); } });
+    function draw() {
+      const K = palette(), { c, w, h } = canvasCtx(cv); c.clearRect(0, 0, w, h);
+      const lo = -8, hi = EP + 15, n = hi - lo, cw = (w - 20) / n, y = 34, ch = 34;
+      let padO = 0, padA = 0;
+      for (let f = lo; f < hi; f++) {
+        const x = 10 + (f - lo) * cw, inside = f >= 0 && f < EP;
+        const isO = f >= t - ho && f <= t, isA = f >= t && f < t + ha;
+        if (isO && !inside) padO++; if (isA && !inside) padA++;
+        c.globalAlpha = inside ? 1 : 0.35;
+        c.fillStyle = isA ? K.p2 : isO ? K.accent : K.grid;
+        if (isA && isO) { c.fillStyle = K.accent; c.fillRect(x + 1, y, cw - 2, ch / 2); c.fillStyle = K.p2; c.fillRect(x + 1, y + ch / 2, cw - 2, ch / 2); }
+        else c.fillRect(x + 1, y, cw - 2, ch);
+        c.globalAlpha = 1;
+        if (!inside && (isO || isA)) {
+          c.save(); c.beginPath(); c.rect(x + 1, y, cw - 2, ch); c.clip(); c.strokeStyle = K.ink; c.lineWidth = 1;
+          for (let k = -ch; k < cw + ch; k += 5) { c.beginPath(); c.moveTo(x + k, y + ch); c.lineTo(x + k + ch, y); c.stroke(); }
+          c.restore();
+        }
+        if (f === t) { c.fillStyle = K.ink; c.font = "bold 11px sans-serif"; c.textAlign = "center"; c.fillText("t", x + cw / 2, y - 6); }
+        if (f === 0 || f === EP - 1) { c.fillStyle = K.muted; c.font = "11px sans-serif"; c.textAlign = "center"; c.fillText(String(f), x + cw / 2, y + ch + 14); }
+      }
+      c.textAlign = "start";
+      out.innerHTML = `<span style="color:var(--accent)">observations: frames ${t - ho} … ${t} (${ho + 1})</span><span style="color:var(--plot2)">actions: frames ${t} … ${t + ha - 1} (${ha})</span>
+        <span>padded: ${padO + padA}</span><span>chunk covers ${ha} ÷ ${fps} = ${fmt(ha / fps, 3)} s</span>`;
+    }
+    onShow(draw);
+  },
+  quiz: [
+    { type: "num", q: "A policy predicts chunks of H_a = 50 actions at 50 fps. How many seconds does one chunk cover?", answer: 1, tol: 0.001, why: "50 ÷ 50 = 1 second." },
+    { type: "mc", q: "What does the padding mask do?", options: ["Marks frames outside the recording so the model ignores them", "Hides the robot from the camera", "Adds noise to actions", "Removes rewards"], answer: 0, why: "Windows near the start or end reach past the recording. The mask flags those made-up frames so they don't affect training." },
+    { type: "num", q: "Predicted actions are (1, 2, 3) and the demo actions are (1, 3, 5). What is the L1 loss (average absolute difference)?", answer: 1, tol: 0.001, why: "Differences: 0, 1, 2. Average = (0 + 1 + 2) ÷ 3 = 1." },
+    { type: "mc", q: "Why predict a chunk of actions instead of one action at a time?", options: ["Smoother motion and fewer decisions, so small errors compound less", "It needs less data to store", "It removes the need for a camera", "It makes the robot move faster"], answer: 0, why: "Committing to a short sequence keeps motion consistent. Predicting one step at a time lets small mistakes pile up." },
+  ],
+  gen() {
+    const ha = pick([10, 20, 50, 100]), fps = pick([10, 25, 50]), s = ha / fps;
+    return { type: "num", q: `H_a = ${ha} actions at ${fps} fps. How many seconds does one chunk cover?`, answer: s, tol: 0.01, why: `${ha} ÷ ${fps} = ${fmt(s, 3)} s.` };
+  },
+});
+
+/* M12 Resources */
+MODULES.push({
+  id: "next", title: "Where to go next", ref: "",
+  body: `
+  <div class="card"><h3>Read the paper with these modules</h3>
+    <div class="tablewrap"><table><thead><tr><th>Paper section</th><th>Modules</th></tr></thead><tbody>
+      <tr><td>1.1 LeRobotDataset (windows, normalisation)</td><td>7, 11</td></tr>
+      <tr><td>2 Classical robotics (arm, kinematics, Euler)</td><td>1, 2, 3, 4</td></tr>
+      <tr><td>3 Reinforcement learning</td><td>5, 6, 8</td></tr>
+      <tr><td>4.1 Generative models, 4.2 ACT, 4.3 Diffusion Policy</td><td>7, 9, 10, 11</td></tr>
+      <tr><td>5 Generalist policies (VLAs, π₀)</td><td>9, 10</td></tr></tbody></table></div></div>
+  <div class="card"><h3>Go deeper</h3>
+    <ul><li><a href="https://mml-book.github.io/" target="_blank" rel="noopener">Mathematics for Machine Learning</a> (Deisenroth, Faisal, Ong): free PDF covering linear algebra, calculus, probability and optimisation.</li>
+    <li><a href="https://www.3blue1brown.com/topics/linear-algebra" target="_blank" rel="noopener">3Blue1Brown: Essence of Linear Algebra</a> and <a href="https://www.3blue1brown.com/topics/calculus" target="_blank" rel="noopener">Essence of Calculus</a>: visual intuition, short videos.</li>
+    <li><a href="https://www.khanacademy.org/math/statistics-probability" target="_blank" rel="noopener">Khan Academy: Statistics and probability</a>: exercises with instant feedback.</li>
+    <li><a href="https://arxiv.org/abs/2510.12403" target="_blank" rel="noopener">Robot Learning: A Tutorial</a> (arXiv 2510.12403) and the <a href="https://huggingface.co/docs/lerobot/index" target="_blank" rel="noopener">LeRobot docs</a>.</li></ul></div>`,
+  init() {}, quiz: [], gen: null,
+});
+
+/* ---------- quiz engine ---------- */
+function renderQuestion(q, el, onCorrect) {
+  el.innerHTML = "";
+  const p = document.createElement("div"); p.className = "qprompt"; p.innerHTML = q.q; el.appendChild(p);
+  const fb = document.createElement("div"); fb.className = "feedback";
+  const good = () => { fb.className = "feedback good"; fb.innerHTML = "<b>Correct.</b> " + q.why; if (onCorrect) onCorrect(); };
+  if (q.type === "mc") {
+    const opts = document.createElement("div"); opts.className = "opts";
+    q.options.forEach((o, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.innerHTML = o;
+      b.addEventListener("click", () => {
+        if (i === q.answer) { $$(".opt", opts).forEach(x => x.classList.remove("wrong")); b.classList.add("right"); good(); }
+        else { b.classList.add("wrong"); fb.className = "feedback bad"; fb.textContent = "Not quite. Reread the idea above and try another option."; }
+      });
+      opts.appendChild(b);
+    });
+    el.appendChild(opts);
+  } else {
+    const row = document.createElement("div"); row.className = "ansrow";
+    const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "your answer"; inp.setAttribute("aria-label", "answer");
+    const chk = document.createElement("button"); chk.type = "button"; chk.className = "btn"; chk.textContent = "Check";
+    const show = document.createElement("button"); show.type = "button"; show.className = "btn ghost"; show.textContent = "Show answer";
+    const check = () => {
+      const raw = inp.value.trim().replace(/,/g, ".").replace(/\u2212/g, "-");
+      const v = Number(raw);
+      if (raw === "" || !isFinite(v)) { fb.className = "feedback bad"; fb.textContent = "Type a number, for example 2.5 or -3."; return; }
+      if (Math.abs(v - q.answer) <= q.tol + 1e-9) good();
+      else { fb.className = "feedback bad"; fb.textContent = `Not quite: ${raw} isn't right. Check each step, or press “Show answer”.`; }
+    };
+    chk.addEventListener("click", check);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+    show.addEventListener("click", () => { fb.className = "feedback info"; fb.innerHTML = `<b>Answer: ${fmt(q.answer, 4)}.</b> ${q.why} <span class="muted">(Type it in to mark the question done.)</span>`; });
+    row.append(inp, chk, show); el.appendChild(row);
+  }
+  el.appendChild(fb);
+}
+
+/* ---------- app ---------- */
+const main = $("#main"), nav = $("#nav");
+let current = 0;
+const draws = MODULES.map(() => []);
+const hides = MODULES.map(() => []);
+function isComplete(m) { const d = state.done[m.id] || []; return m.quiz.length > 0 && m.quiz.every((_, i) => d.includes(i)); }
+function countable() { return MODULES.filter(m => m.quiz.length); }
+function updateProgress() {
+  const total = countable().length, done = countable().filter(isComplete).length;
+  $("#pbar").style.width = (total ? done / total * 100 : 0) + "%";
+  $("#ptext").textContent = `${done} / ${total} modules`;
+  MODULES.forEach((m, i) => {
+    const b = nav.children[i].firstChild; $(".tick", b).textContent = isComplete(m) ? "✓" : "";
+    $("#m-" + m.id).classList.toggle("is-complete", isComplete(m));
+  });
+}
+MODULES.forEach((m, i) => {
+  const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
+  b.innerHTML = `<span class="tick"></span><span class="num">${i}</span><span class="lbl">${m.title}</span>`;
+  b.title = m.title; b.addEventListener("click", () => show(i)); li.appendChild(b); nav.appendChild(li);
+
+  const sec = document.createElement("section"); sec.className = "module"; sec.id = "m-" + m.id; sec.hidden = true;
+  sec.innerHTML = `<div class="mhead"><span class="mnum">Module ${i}</span><h2>${m.title}</h2>${m.ref ? `<p class="ref">In the paper: ${m.ref}</p>` : ""}</div>
+    ${m.body}
+    ${m.quiz.length ? `<div class="card"><h3>Practice</h3><div class="complete-banner">Module complete. Keep practising below, or move on.</div><div class="quiz"></div>
+      <div class="genwrap"><h4>Unlimited practice</h4><p class="muted">A fresh question each time. These don't count toward completion.</p><div class="gen"></div><button class="btn ghost newq" type="button">New question</button></div></div>` : ""}
+    <div class="pager">${i > 0 ? `<button class="btn ghost prev" type="button">← ${MODULES[i - 1].title}</button>` : "<span></span>"}${i < MODULES.length - 1 ? `<button class="btn next" type="button">${MODULES[i + 1].title} →</button>` : ""}</div>`;
+  main.appendChild(sec);
+  m.init(sec, fn => draws[i].push(fn), fn => hides[i].push(fn));
+  if (m.quiz.length) {
+    const qz = $(".quiz", sec);
+    m.quiz.forEach((q, qi) => {
+      const box = document.createElement("div"); box.className = "q";
+      const done = (state.done[m.id] || []).includes(qi);
+      if (done) box.classList.add("qdone");
+      renderQuestion(q, box, () => {
+        const d = state.done[m.id] || (state.done[m.id] = []);
+        if (!d.includes(qi)) { d.push(qi); save(); }
+        box.classList.add("qdone"); updateProgress();
+      });
+      $(".qprompt", box).insertAdjacentHTML("afterbegin", `<span class="qnum">Q${qi + 1}</span>`);
+      qz.appendChild(box);
+    });
+    const gen = $(".gen", sec), newq = () => { renderQuestion(m.gen(), gen, null); };
+    $(".newq", sec).addEventListener("click", newq); newq();
+  }
+  const pv = $(".prev", sec), nx = $(".next", sec);
+  if (pv) pv.addEventListener("click", () => show(i - 1));
+  if (nx) nx.addEventListener("click", () => show(i + 1));
+});
+function redraw() { draws[current].forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
+function show(i) {
+  if (i !== current) hides[current].forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  current = i;
+  MODULES.forEach((m, j) => { $("#m-" + m.id).hidden = j !== i; nav.children[j].firstChild.classList.toggle("active", j === i); });
+  state.last = i; save();
+  window.scrollTo(0, 0);
+  requestAnimationFrame(redraw);
+}
+let rt = null;
+window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(redraw, 120); });
+
+/* theme */
+const themes = ["auto", "light", "dark"];
+let theme = "auto";
+try { const t = localStorage.getItem("rlmath-theme"); if (themes.includes(t)) theme = t; } catch (e) { /* storage unavailable */ }
+function applyTheme() {
+  if (theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", theme);
+  $("#themeBtn").textContent = "Theme: " + theme; redraw();
+}
+$("#themeBtn").addEventListener("click", () => { theme = themes[(themes.indexOf(theme) + 1) % 3]; try { localStorage.setItem("rlmath-theme", theme); } catch (e) { /* storage unavailable */ } applyTheme(); });
+if (window.matchMedia) { const mq = window.matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", redraw); }
+$("#resetBtn").addEventListener("click", () => {
+  if (!confirm("Clear all saved progress?")) return;
+  state = { done: {}, last: 0 }; save(); location.reload();
+});
+
+applyTheme();
+updateProgress();
+show(Math.min(Math.max(0, state.last | 0), MODULES.length - 1));
+</script>
+</body>
+</html>
